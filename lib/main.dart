@@ -14,7 +14,8 @@ import 'screens/chat/chat_screen.dart';
 import 'screens/bus/bus_screen.dart';
 import 'screens/timetable/timetable_screen.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const SmartCampusApp());
 }
 
@@ -33,6 +34,34 @@ class SmartCampusApp extends StatelessWidget {
       ],
       child: Consumer<AuthProvider>(
         builder: (context, auth, _) {
+          if (auth.isChecking) {
+            return const MaterialApp(
+              debugShowCheckedModeBanner: false,
+              home: Scaffold(
+                backgroundColor: Color(0xFF6C63FF),
+                body: Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.school, size: 80, color: Colors.white),
+                      SizedBox(height: 24),
+                      Text(
+                        'Smart Campus',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 28,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      SizedBox(height: 32),
+                      CircularProgressIndicator(color: Colors.white),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }
+
           return MaterialApp.router(
             title: 'SmartCampus',
             debugShowCheckedModeBanner: false,

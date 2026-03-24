@@ -9,37 +9,51 @@ class AuthProvider extends ChangeNotifier {
   Map<String, dynamic>? _user;
   bool _isLoggedIn = false;
   bool _loading = false;
+  bool _isChecking = true; // ← ADDED: true until _checkLogin finishes
   String? _error;
 
   Map<String, dynamic>? get user => _user;
   bool get isLoggedIn => _isLoggedIn;
   bool get loading => _loading;
+  bool get isChecking => _isChecking; // ← ADDED
   String? get error => _error;
   String get role => _user?['role'] ?? '';
   String get name => _user?['name'] ?? '';
 
-  AuthProvider() { _checkLogin(); }
+  AuthProvider() {
+    _checkLogin();
+  }
 
   Future<void> _checkLogin() async {
-    final token = await _storage.read(key: 'access_token');
-    final role = await _storage.read(key: 'role');
-    final name = await _storage.read(key: 'name');
-    final userId = await _storage.read(key: 'user_id');
-    final email = await _storage.read(key: 'email');
-    if (token != null && role != null) {
-      _isLoggedIn = true;
-      _user = {
-        'name': name ?? 'User',
-        'role': role,
-        'id': userId ?? '',
-        'email': email ?? '',
-      };
+    try {
+      final token = await _storage.read(key: 'access_token');
+      final role = await _storage.read(key: 'role');
+      final name = await _storage.read(key: 'name');
+      final userId = await _storage.read(key: 'user_id');
+      final email = await _storage.read(key: 'email');
+
+      if (token != null && role != null) {
+        _isLoggedIn = true;
+        _user = {
+          'name': name ?? 'User',
+          'role': role,
+          'id': userId ?? '',
+          'email': email ?? '',
+        };
+      }
+    } catch (e) {
+      // If storage fails, just go to login
+      _isLoggedIn = false;
+    } finally {
+      _isChecking = false; // ← ADDED: always stop checking
       notifyListeners();
     }
   }
 
   Future<bool> login(String email, String password) async {
-    _loading = true; _error = null; notifyListeners();
+    _loading = true;
+    _error = null;
+    notifyListeners();
     try {
       final res = await _api.dio.post('/auth/login', data: {
         'email': email,
